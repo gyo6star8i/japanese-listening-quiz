@@ -109,7 +109,8 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
     </div>
     <label class="opt"><input type="checkbox" id="showKana"> 들을 때 일본어 글자도 보여 주기 (쉬운 모드)</label>
     <button class="big" id="go">시작하기 ▶</button>
-    <div class="note" id="voiceNote">소리가 안 나면 휴대폰 무음 모드를 꺼 주세요. 🔊 버튼을 누르면 언제든 다시 들을 수 있어요.</div>
+    <div class="note" id="voiceNote">소리가 안 나면 휴대폰 무음 모드를 끄고 음량을 올려 주세요. 🔊 버튼을 누르면 언제든 다시 들을 수 있어요.</div>
+    <p style="font-size:13px;color:var(--sub);margin-top:14px">음성: Open JTalk · HTS voice "Mei" (Nagoya Institute of Technology, CC BY 3.0)</p>
   </section>
 
   <section id="quiz" class="hide">
@@ -221,8 +222,23 @@ let unit="all",pool=[],queue=[],qi=0,right=0,wrongs=[],round=1,firstTotal=0,cur=
 // 음성
 const synth=window.speechSynthesis;
 function pickVoice(){if(!synth)return;const v=synth.getVoices();jaVoice=v.find(x=>/ja[-_]JP/i.test(x.lang)&&/google|kyoko|o-ren|haruka|nanami/i.test(x.name))||v.find(x=>/^ja/i.test(x.lang))||null}
-if(synth){pickVoice();synth.onvoiceschanged=pickVoice}else{$("voiceNote").textContent="이 브라우저는 소리 읽기를 지원하지 않아요. 크롬이나 사파리에서 열어 주세요. (일본어 글자가 대신 보여요)";$("showKana").checked=true}
+if(synth){pickVoice();synth.onvoiceschanged=pickVoice}else{}
+const audio=new Audio();audio.preload="auto";let audioBad=false;
+const spkEl=()=>$("spk");
+audio.addEventListener("playing",()=>spkEl().classList.add("on"));
+for(const ev of["ended","pause","error"])audio.addEventListener(ev,()=>spkEl().classList.remove("on"));
 function say(w,rate){
+  if(!w)return;
+  if(!audioBad){
+    try{if(synth)synth.cancel();audio.pause();audio.src="audio/"+w.id+".mp3";
+      audio.playbackRate=rate&&rate<0.8?0.7:1;audio.preservesPitch=true;audio.webkitPreservesPitch=true;
+      const pr=audio.play();if(pr&&pr.catch)pr.catch(err=>{if(err&&err.name==="NotSupportedError"){audioBad=true;tts(w,rate)}});
+      audio.onerror=()=>{audioBad=true;tts(w,rate)};
+      return}catch(e){audioBad=true}
+  }
+  tts(w,rate);
+}
+function tts(w,rate){
   if(!synth||!w)return;
   try{synth.cancel();const u=new SpeechSynthesisUtterance(w.t);u.lang="ja-JP";if(jaVoice)u.voice=jaVoice;u.rate=rate||0.85;
   const s=$("spk");u.onstart=()=>s.classList.add("on");u.onend=u.onerror=()=>s.classList.remove("on");synth.speak(u)}catch(e){}
@@ -258,7 +274,7 @@ function ask(){
   say(cur);
 }
 $("spk").onclick=()=>say(cur);$("again").onclick=()=>say(cur);$("slow").onclick=()=>say(cur,0.55);
-$("choices").addEventListener("click",e=>{
+$("choices").addEventListener("click",e=>{audio.pause();
   const b=e.target.closest(".ch");if(!b||b.disabled)return;
   const ok=+b.dataset.id===cur.id;
   for(const x of $("choices").children){x.disabled=true;
