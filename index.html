@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일본어 듣기 퀴즈</title>
-<meta name="claude:search" content="일본어 단어 발음을 듣고 알맞은 한글 뜻을 그림과 함께 네 개 중에서 고르는 플래시 카드 퀴즈입니다. 5과 장소와 위치 단어, 6과 어휘 리스트 단어를 담았고, 끝나면 점수와 틀린 단어가 나오며 틀린 문제만 다시 풀 수 있고, 푸는 도중 자동 저장되어 이어서 풀거나 새로 시작할 수 있습니다. 밝은 단어 카드 모양의 모바일용 학습 화면입니다.">
+<meta name="claude:search" content="일본어 단어 발음을 듣고 알맞은 한글 뜻을 그림과 함께 네 개 중에서 고르는 플래시 카드 퀴즈입니다. 5과 장소와 위치 단어, 6과 어휘 리스트 단어, い형용사와 な형용사를 담았고, 끝나면 점수와 틀린 단어가 나오며 틀린 문제만 다시 풀 수 있고, 푸는 도중 자동 저장되어 이어서 풀거나 새로 시작할 수 있습니다. 밝은 단어 카드 모양의 모바일용 학습 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .ghost{background:var(--card);border:2px solid var(--line);padding:10px 16px;font-weight:700}
 .hide{display:none!important}
 /* 시작 */
-.units{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
 .units button{background:var(--card);border:3px solid var(--line);padding:14px 6px;font:20px Jua,sans-serif;line-height:1.2}
 .units button small{display:block;font:13px "Noto Sans KR",sans-serif;color:var(--sub);margin-top:4px}
 .units button[aria-pressed=true]{border-color:var(--pink);background:var(--pinkbg)}
@@ -87,6 +87,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .sure p{margin:0 0 8px;font-weight:700}
 .sure .row{margin-top:0}
 .alt{background:var(--ink);color:var(--bg);box-shadow:0 4px 0 var(--sub)}
+@media(max-width:480px){.units{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.ch{min-height:116px}.ch .e{font-size:40px}.ch .k{font-size:15px}}
 </style>
 </head>
@@ -105,6 +106,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
     <div class="units" id="units">
       <button data-u="5" aria-pressed="false">5과<small>장소·위치</small></button>
       <button data-u="6" aria-pressed="false">6과<small>어휘 리스트</small></button>
+      <button data-u="a" aria-pressed="false">형용사<small>い·な형용사</small></button>
       <button data-u="all" aria-pressed="true">전체<small>모두 섞기</small></button>
     </div>
     <label class="opt"><input type="checkbox" id="showKana"> 들을 때 일본어 글자도 보여 주기 (쉬운 모드)</label>
@@ -184,8 +186,8 @@ const W=[
 ["かえる","돌아가다/돌아오다","🏠","6","帰る"],
 ["がんばってね","힘내","💪","6","頑張ってね","cheer"],
 ["がんばれ","힘내라","📣","6","頑張れ","cheer"],
-["きれいだ","예쁘다, 깨끗하다","✨","6"],
-["じょうずだ","잘하다","👍","6","上手だ"],
+["きれいだ","예쁘다, 깨끗하다","✨","6,a"],
+["じょうずだ","잘하다","👍","6,a","上手だ"],
 ["すぐ","곧, 바로","⚡","6"],
 ["する","하다","✊","6"],
 ["そんなことないよ","그 정도는 아니야","🤭","6","そんなことないよ","no"],
@@ -204,7 +206,7 @@ const W=[
 ["やきそば","야키소바","🍝","6","焼きそば"],
 ["ゆかた","유카타","👘","6","浴衣"],
 ["ラーメン","라멘","🍜","6"],
-["すごい","대단하다","🤩","6","凄い"],
+["すごい","대단하다","🤩","6,a","凄い"],
 ["もうすぐ","이제 곧","⏰","6"],
 ["ダンス","댄스","💃","6"],
 ["きもの","기모노","🎎","6","着物"],
@@ -226,8 +228,30 @@ const W=[
 ["べんきょうします","공부합니다","✏️","6","勉強します"],
 ["そんなことありません","그 정도는 아닙니다","🙇","6","そんなことありません","no"],
 ["なににする","무엇으로 할래?","🤔","6","何にする"],
-["やきそばにします","야키소바로 할게요","🍝","6","焼きそばにします"]
-].map(([j,k,e,u,t,g],i)=>({id:i,j,k,e,u,t:t||j,g:g||""}));
+["やきそばにします","야키소바로 할게요","🍝","6","焼きそばにします"],
+["あかい","빨갛다","🔴","a","赤い"],
+["いい・よい","좋다","⭕","a","いい、よい","good"],
+["おいしい","맛있다","😋","a","美味しい"],
+["おおきい","크다","🐘","a","大きい"],
+["おもしろい","재미있다","😂","a","面白い"],
+["からい","맵다","🌶️","a"],
+["たかい","비싸다, 높다","💎","a","高い"],
+["たのしい","즐겁다","🎉","a","楽しい"],
+["ちいさい","작다","🐜","a","小さい"],
+["むずかしい","어렵다","🤯","a","難しい"],
+["やさしい","쉽다, 상냥하다","😊","a","優しい"],
+["やすい","싸다","🏷️","a","安い"],
+["しずかだ","조용하다","🤫","a","静かだ"],
+["すきだ","좋아하다","❤️","a","好きだ","good"],
+["すてきだ","멋지다","😍","a","素敵だ"],
+["たのしみだ","기대되다","🎁","a","楽しみだ"],
+["にぎやかだ","번화하다, 활기차다","🎡","a","賑やかだ"],
+["ゆうめいだ","유명하다","🌟","a","有名だ"],
+["このケーキ、おいしいですね","이 케이크 맛있네요","🍰","a","このケーキ、おいしいですね","",1],
+["このひとはとてもおもしろいですね","이 사람은 정말 재미있네요","🤡","a","この人はとても面白いですね","",1],
+["やまださん、すいえい、じょうずですね","야마다 씨, 수영 잘하네요","🏊","a","山田さん、水泳、上手ですね","",1],
+["そのかばん、すてきですね","그 가방 멋지네요","👜","a","そのかばん、素敵ですね","",1]
+].map(([j,k,e,u,t,g,sn],i)=>({id:i,j,k,e,u,us:u.split(","),t:t||j,g:g||"",sn:!!sn}));
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -272,12 +296,13 @@ function begin(list,isRetry){
   if(!isRetry){round=1;firstTotal=list.length}else round++;
   show("quiz");save();ask();
 }
-$("go").onclick=()=>{pool=W.filter(w=>unit==="all"||w.u===unit);begin(pool,false)};
+$("go").onclick=()=>{pool=W.filter(w=>unit==="all"||w.us.includes(unit));begin(pool,false)};
 
 // 문제
 function distractors(w){
   const near=pool.length>=8?pool:W;
-  const cand=shuf(near.filter(x=>x.id!==w.id&&!(w.g&&x.g===w.g)&&x.e!==w.e&&x.k!==w.k));
+  let cand=shuf(near.filter(x=>x.id!==w.id&&!(w.g&&x.g===w.g)&&x.e!==w.e&&x.k!==w.k));
+  const same=cand.filter(x=>x.sn===w.sn);if(same.length>=3)cand=same;
   const out=[];for(const c of cand){if(out.length===3)break;if(!out.some(o=>o.g&&o.g===c.g))out.push(c)}
   return out;
 }
@@ -330,14 +355,14 @@ $("restart").onclick=()=>goStart();
 function goStart(){if(synth)synth.cancel();$("sure").classList.add("hide");refreshResume();show("start")}
 function refreshResume(){
   const d=loadSave();$("resume").classList.toggle("hide",!d);if(!d)return;
-  const name=d.unit==="all"?"전체":d.unit+"과";
+  const name=d.unit==="all"?"전체":d.unit==="a"?"형용사":d.unit+"과";
   $("resumeTxt").textContent=`풀던 퀴즈가 있어요: ${name}${d.round>1?" (틀린 문제 다시 풀기)":""} · ${Math.min(d.qi+1,d.q.length)}번째 문제부터, 지금까지 ⭐ ${d.right}개`;
 }
 $("cont").onclick=()=>{
   const d=loadSave();if(!d)return refreshResume();
   unit=d.unit;$("showKana").checked=!!d.kana;
   for(const x of $("units").children)x.setAttribute("aria-pressed",x.dataset.u===unit);
-  pool=W.filter(w=>unit==="all"||w.u===unit);
+  pool=W.filter(w=>unit==="all"||w.us.includes(unit));
   queue=d.q.map(i=>W[i]);qi=d.qi;right=d.right;wrongs=(d.wr||[]).map(i=>W[i]);round=d.round||1;firstTotal=d.firstTotal||queue.length;
   show("quiz");if(qi>=queue.length)finish();else ask();
 };
