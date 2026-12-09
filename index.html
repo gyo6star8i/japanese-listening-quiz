@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일본어 듣기 퀴즈</title>
-<meta name="claude:search" content="일본어 단어 발음을 듣고 알맞은 한글 뜻을 그림과 함께 네 개 중에서 고르는 플래시 카드 퀴즈입니다. 5과 장소와 위치 단어, 6과 어휘 리스트 단어를 담았고, 끝나면 점수와 틀린 단어가 나오며 틀린 문제만 다시 풀 수 있습니다. 밝은 단어 카드 모양의 모바일용 학습 화면입니다.">
+<meta name="claude:search" content="일본어 단어 발음을 듣고 알맞은 한글 뜻을 그림과 함께 네 개 중에서 고르는 플래시 카드 퀴즈입니다. 5과 장소와 위치 단어, 6과 어휘 리스트 단어를 담았고, 끝나면 점수와 틀린 단어가 나오며 틀린 문제만 다시 풀 수 있고, 푸는 도중 자동 저장되어 이어서 풀거나 새로 시작할 수 있습니다. 밝은 단어 카드 모양의 모바일용 학습 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -77,6 +77,15 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .wi .e{font-size:30px}.wi .t{flex:1}.wi .jp{font-weight:700;font-size:18px}
 .wi button{background:var(--card);padding:0 12px;font-size:20px}
 .btns{display:grid;gap:10px;margin-top:10px}
+.resume{background:var(--pinkbg);border:3px solid var(--pink);border-radius:18px;padding:14px;margin:0 0 18px}
+.resume p{margin:0 0 10px;font-weight:700}
+.resume .two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.resume .big{font-size:19px}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--sub)}
+.qtop .ghost{padding:6px 12px;font-size:14px}
+.sure{background:var(--nobg);border-radius:14px;padding:12px;margin-bottom:12px;text-align:center}
+.sure p{margin:0 0 8px;font-weight:700}
+.sure .row{margin-top:0}
 .alt{background:var(--ink);color:var(--bg);box-shadow:0 4px 0 var(--sub)}
 @media(max-width:380px){.ch{min-height:116px}.ch .e{font-size:40px}.ch .k{font-size:15px}}
 </style>
@@ -88,6 +97,10 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </header>
 <main>
   <section id="start">
+    <div class="resume hide" id="resume">
+      <p id="resumeTxt">풀던 퀴즈가 있어요.</p>
+      <div class="two"><button class="big" id="cont">이어서 풀기 ▶</button><button class="ghost" id="discard">새로 시작</button></div>
+    </div>
     <p class="lbl">어느 단원을 풀까요?</p>
     <div class="units" id="units">
       <button data-u="5" aria-pressed="false">5과<small>장소·위치</small></button>
@@ -100,6 +113,9 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
   </section>
 
   <section id="quiz" class="hide">
+    <div class="qtop"><span>💾 자동 저장 중</span><button class="ghost" id="home">🏠 새로 시작</button></div>
+    <div class="sure hide" id="sure"><p>지금까지 푼 것을 지우고 처음부터 할까요?</p>
+      <div class="row"><button class="ghost" id="sureYes">네, 새로 시작</button><button class="ghost" id="sureNo">아니요, 계속 풀기</button></div></div>
     <div class="bar"><span id="cnt">1 / 10</span><div class="track"><div class="fill" id="fill"></div></div><span id="pts">⭐ 0</span></div>
     <div class="flash">
       <button class="spk" id="spk" aria-label="발음 듣기">🔊</button>
@@ -196,6 +212,10 @@ const W=[
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const r=Math.floor(Math.random()*(i+1));[a[i],a[r]]=[a[r],a[i]]}return a};
+const KEY="jlq-save-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({unit,kana:$("showKana").checked,q:queue.map(w=>w.id),qi,right,wr:wrongs.map(w=>w.id),round,firstTotal}))}catch(e){}}
+function clearSave(){try{localStorage.removeItem(KEY)}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&Array.isArray(d.q)&&d.q.length&&d.q.every(i=>W[i]))return d}catch(e){}return null}
 let unit="all",pool=[],queue=[],qi=0,right=0,wrongs=[],round=1,firstTotal=0,cur=null,jaVoice=null;
 
 // 음성
@@ -215,7 +235,7 @@ function show(id){for(const s of["start","quiz","result"])$(s).classList.toggle(
 function begin(list,isRetry){
   queue=shuf(list);qi=0;right=0;wrongs=[];
   if(!isRetry){round=1;firstTotal=list.length}else round++;
-  show("quiz");ask();
+  show("quiz");save();ask();
 }
 $("go").onclick=()=>{pool=W.filter(w=>unit==="all"||w.u===unit);begin(pool,false)};
 
@@ -246,6 +266,7 @@ $("choices").addEventListener("click",e=>{
   if(ok){right++;$("fb").textContent=["정답! 잘했어요 🎉","맞았어요! 👏","최고예요! ✨"][Math.floor(Math.random()*3)];$("fb").className="fb ok"}
   else{wrongs.push(cur);$("fb").textContent="아쉬워요! 정답은 「"+cur.k+"」";$("fb").className="fb no"}
   $("pts").textContent="⭐ "+right;
+  qi++;save();qi--;
   $("reveal").innerHTML=`<div class="w jp">${esc(cur.j)}</div><div class="m">${cur.e} ${esc(cur.k)}</div>`;
   $("next").textContent=qi+1<queue.length?"다음 문제 ▶":"결과 보기 🏁";
   $("next").classList.remove("hide");$("next").focus({preventScroll:true});
@@ -255,7 +276,7 @@ $("next").onclick=()=>{qi++;if(qi<queue.length)ask();else finish()};
 
 // 결과
 function finish(){
-  if(synth)synth.cancel();
+  if(synth)synth.cancel();clearSave();
   $("fill").style.width="100%";
   const n=queue.length,p=Math.round(right/n*100);
   $("rTitle").textContent=round===1?"최종 평가 결과":`다시 풀기 ${round-1}회차 결과`;
@@ -270,7 +291,26 @@ function finish(){
 }
 $("wrong").addEventListener("click",e=>{const b=e.target.closest("button");if(b)say(W[+b.dataset.id])});
 $("retry").onclick=()=>begin(wrongs,true);
-$("restart").onclick=()=>show("start");
+$("restart").onclick=()=>goStart();
+function goStart(){if(synth)synth.cancel();$("sure").classList.add("hide");refreshResume();show("start")}
+function refreshResume(){
+  const d=loadSave();$("resume").classList.toggle("hide",!d);if(!d)return;
+  const name=d.unit==="all"?"전체":d.unit+"과";
+  $("resumeTxt").textContent=`풀던 퀴즈가 있어요: ${name}${d.round>1?" (틀린 문제 다시 풀기)":""} · ${Math.min(d.qi+1,d.q.length)}번째 문제부터, 지금까지 ⭐ ${d.right}개`;
+}
+$("cont").onclick=()=>{
+  const d=loadSave();if(!d)return refreshResume();
+  unit=d.unit;$("showKana").checked=!!d.kana;
+  for(const x of $("units").children)x.setAttribute("aria-pressed",x.dataset.u===unit);
+  pool=W.filter(w=>unit==="all"||w.u===unit);
+  queue=d.q.map(i=>W[i]);qi=d.qi;right=d.right;wrongs=(d.wr||[]).map(i=>W[i]);round=d.round||1;firstTotal=d.firstTotal||queue.length;
+  show("quiz");if(qi>=queue.length)finish();else ask();
+};
+$("discard").onclick=()=>{clearSave();refreshResume()};
+$("home").onclick=()=>{$("sure").classList.remove("hide");$("sureYes").focus()};
+$("sureNo").onclick=()=>$("sure").classList.add("hide");
+$("sureYes").onclick=()=>{clearSave();goStart()};
+refreshResume();
 }
 </script>
 </body>
