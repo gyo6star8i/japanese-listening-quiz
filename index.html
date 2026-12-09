@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일본어 듣기 퀴즈</title>
+<meta name="claude:search" content="일본어 단어 발음을 듣고 알맞은 한글 뜻을 그림과 함께 네 개 중에서 고르는 플래시 카드 퀴즈입니다. 5과 장소와 위치 단어, 6과 어휘 리스트 단어를 담았고, 끝나면 점수와 틀린 단어가 나오며 틀린 문제만 다시 풀 수 있습니다. 밝은 단어 카드 모양의 모바일용 학습 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 밝고 다정한 중학생 공부 친구, 칭찬은 크게
+   IDEA: 고리로 묶인 단어 카드(단어장) 한 장을 넘기며 듣기
+   PICTURE: 큰 스피커 카드 + 그림 붙은 보기 카드 4장
+   COLOUR and TYPE: 흰 바탕, 벚꽃 분홍 띠, 남색 글씨, 노랑 포인트 / Jua 제목, Noto Sans KR 본문, Noto Sans JP 가나
+   LAYOUT: 한 열, 위에 진행 막대, 가운데 듣기 카드, 아래 2x2 보기 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#16182b);--ink:light-dark(#1f2350,#eef0ff);--sub:light-dark(#5c6190,#aab0dd);
+--pink:light-dark(#ff7aa2,#ff7aa2);--pinkbg:light-dark(#ffe4ee,#3a2140);--yel:#ffcc33;
+--card:light-dark(#fff,#22253d);--line:light-dark(#e6e2f2,#34385a);
+--ok:light-dark(#16a36b,#3fd59a);--okbg:light-dark(#dcf7ea,#173c30);--no:light-dark(#e2414f,#ff6b78);--nobg:light-dark(#ffe1e4,#45202a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--pinkbg);padding:18px max(5vw,16px) 16px;border-bottom:3px dashed var(--pink)}
+.top h1{font:32px/1.05 Jua,"Noto Sans KR",sans-serif;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--sub);font-size:15px}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+.jp{font-family:"Noto Sans JP",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.big{display:block;width:100%;padding:14px 18px;font:22px Jua,sans-serif;background:var(--pink);color:#fff;box-shadow:0 4px 0 #d9567f}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #d9567f}
+.ghost{background:var(--card);border:2px solid var(--line);padding:10px 16px;font-weight:700}
+.hide{display:none!important}
+/* 시작 */
+.units{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.units button{background:var(--card);border:3px solid var(--line);padding:14px 6px;font:20px Jua,sans-serif;line-height:1.2}
+.units button small{display:block;font:13px "Noto Sans KR",sans-serif;color:var(--sub);margin-top:4px}
+.units button[aria-pressed=true]{border-color:var(--pink);background:var(--pinkbg)}
+.lbl{font:20px Jua,sans-serif;margin:0}
+.opt{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:15px}
+.opt input{width:22px;height:22px;accent-color:var(--pink)}
+.note{font-size:14px;color:var(--sub);background:var(--pinkbg);border-radius:12px;padding:10px 14px;margin-top:16px}
+/* 퀴즈 */
+.bar{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.track{flex:1;height:12px;background:var(--line);border-radius:9px;overflow:hidden}
+.fill{height:100%;background:var(--pink);width:0;transition:width .3s}
+.flash{position:relative;margin:22px 0 18px;background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:30px 16px 20px;text-align:center;box-shadow:6px 6px 0 var(--yel)}
+.flash::before{content:"";position:absolute;top:-14px;left:26px;width:24px;height:24px;border:4px solid var(--sub);border-radius:50%;background:var(--bg)}
+.spk{width:120px;height:120px;border-radius:50%;background:var(--yel);color:#1f2350;font-size:56px;box-shadow:0 5px 0 #d9a514;display:inline-grid;place-items:center}
+.spk.on{animation:pulse .7s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.spk.on{animation:none}.fill{transition:none}}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.reveal{min-height:64px;margin-top:12px}
+.reveal .w{font-size:34px;font-weight:700;line-height:1.2}
+.reveal .m{color:var(--sub)}
+.ask{font:20px Jua,sans-serif;text-align:center;margin:0 0 10px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ch{background:var(--card);border:3px solid var(--line);padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:132px}
+.ch .e{font-size:48px;line-height:1.1}
+.ch .k{font-weight:700;font-size:17px;line-height:1.3;text-align:center}
+.ch:hover:not(:disabled){border-color:var(--pink)}
+.ch:disabled{cursor:default}
+.ch.ok{border-color:var(--ok);background:var(--okbg)}
+.ch.no{border-color:var(--no);background:var(--nobg)}
+.ch.dim{opacity:.45}
+.fb{font:22px Jua,sans-serif;text-align:center;margin:16px 0 10px;min-height:30px}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+/* 결과 */
+.res{text-align:center}
+.score{font:clamp(56px,16vw,88px)/1 Jua,sans-serif;color:var(--pink);margin:8px 0}
+.stars{font-size:40px;letter-spacing:4px}
+.msg{font:22px Jua,sans-serif;margin:6px 0 18px}
+.wrong{text-align:left;margin:18px 0;display:grid;gap:8px}
+.wi{display:flex;align-items:center;gap:12px;background:var(--nobg);border-radius:14px;padding:8px 12px}
+.wi .e{font-size:30px}.wi .t{flex:1}.wi .jp{font-weight:700;font-size:18px}
+.wi button{background:var(--card);padding:0 12px;font-size:20px}
+.btns{display:grid;gap:10px;margin-top:10px}
+.alt{background:var(--ink);color:var(--bg);box-shadow:0 4px 0 var(--sub)}
+@media(max-width:380px){.ch{min-height:116px}.ch .e{font-size:40px}.ch .k{font-size:15px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>듣고 고르는 일본어 단어 카드</h1>
+  <p>일본어 발음을 잘 듣고, 맞는 뜻을 그림에서 골라 보세요.</p>
+</header>
+<main>
+  <section id="start">
+    <p class="lbl">어느 단원을 풀까요?</p>
+    <div class="units" id="units">
+      <button data-u="5" aria-pressed="false">5과<small>장소·위치</small></button>
+      <button data-u="6" aria-pressed="false">6과<small>어휘 리스트</small></button>
+      <button data-u="all" aria-pressed="true">전체<small>모두 섞기</small></button>
+    </div>
+    <label class="opt"><input type="checkbox" id="showKana"> 들을 때 일본어 글자도 보여 주기 (쉬운 모드)</label>
+    <button class="big" id="go">시작하기 ▶</button>
+    <div class="note" id="voiceNote">소리가 안 나면 휴대폰 무음 모드를 꺼 주세요. 🔊 버튼을 누르면 언제든 다시 들을 수 있어요.</div>
+  </section>
+
+  <section id="quiz" class="hide">
+    <div class="bar"><span id="cnt">1 / 10</span><div class="track"><div class="fill" id="fill"></div></div><span id="pts">⭐ 0</span></div>
+    <div class="flash">
+      <button class="spk" id="spk" aria-label="발음 듣기">🔊</button>
+      <div class="row">
+        <button class="ghost" id="again">🔁 다시 듣기</button>
+        <button class="ghost" id="slow">🐢 천천히</button>
+      </div>
+      <div class="reveal" id="reveal"></div>
+    </div>
+    <p class="ask">무슨 뜻일까요?</p>
+    <div class="choices" id="choices"></div>
+    <div class="fb" id="fb"></div>
+    <button class="big hide" id="next">다음 문제 ▶</button>
+  </section>
+
+  <section id="result" class="hide res">
+    <p class="lbl" id="rTitle">결과</p>
+    <div class="stars" id="stars"></div>
+    <div class="score" id="score"></div>
+    <div id="detail" style="color:var(--sub)"></div>
+    <p class="msg" id="msg"></p>
+    <div class="wrong" id="wrong"></div>
+    <div class="btns">
+      <button class="big" id="retry">틀린 문제만 다시 풀기 🔁</button>
+      <button class="big alt" id="restart">처음부터 다시 하기</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+// [일본어, 뜻, 그림, 단원, 읽기용(한자), 헷갈림 묶음]
+const W=[
+["としょかん","도서관","📚","5","図書館"],
+["はなや","꽃집","💐","5","花屋"],
+["えいがかん","영화관","🎬","5","映画館"],
+["がっこう","학교","🏫","5","学校"],
+["うえ","위","⬆️","5","上"],
+["した","아래","⬇️","5","下"],
+["なか","안","📦","5","中"],
+["まえ","앞","🙂","5","前"],
+["うしろ","뒤","🔙","5","後ろ"],
+["みぎ","오른쪽","➡️","5","右"],
+["ひだり","왼쪽","⬅️","5","左"],
+["となり","옆","👫","5","隣"],
+["トイレ","화장실","🚻","5"],
+["こうえん","공원","🏞️","5","公園"],
+["わかりました","알겠습니다","🙆","5","分かりました"],
+["おにぎり","주먹밥","🍙","5"],
+["たくさん","많이","🍬","5"],
+["ひと","사람","🧑","5","人"],
+["どこ","어디","🗺️","5"],
+["そうだね","그렇네","👌","5"],
+["ほん","책","📖","5","本"],
+["つくえ","책상","🪑","5","机"],
+["せいと","학생","🧑‍🎓","5","生徒"],
+["きょうしつ","교실","🏫","5","教室","sch"],
+["ねこ","고양이","🐱","5","猫"],
+["いぬ","개","🐶","5","犬"],
+["だんご","경단","🍡","5","団子"],
+["あっ","아! (감탄)","😲","6"],
+["いいえ","아니요","🙅","6","","no"],
+["いく","가다","🚶","6","行く"],
+["ううん","아니 (반말)","🙅‍♂️","6","","no"],
+["うた","노래","🎵","6","歌"],
+["かえる","돌아가다/돌아오다","🏠","6","帰る"],
+["がんばってね","힘내","💪","6","頑張ってね","cheer"],
+["がんばれ","힘내라","📣","6","頑張れ","cheer"],
+["きれいだ","예쁘다, 깨끗하다","✨","6"],
+["じょうずだ","잘하다","👍","6","上手だ"],
+["すぐ","곧, 바로","⚡","6"],
+["する","하다","✊","6"],
+["そんなことないよ","그 정도는 아니야","🤭","6","そんなことないよ","no"],
+["だいじょうぶだ","괜찮다","🆗","6","大丈夫だ"],
+["どうしよう","어떡하지?","😰","6"],
+["たべる","먹다","🍽️","6","食べる"],
+["なに","무엇","❓","6"],
+["にほんご","일본어","🇯🇵","6","日本語"],
+["はじまる","시작되다","🔔","6","始まる"],
+["はっぴ","핫피 (축제 겉옷)","🎽","6","法被"],
+["はっぴょう","발표","🎤","6","発表"],
+["ふく","옷","👕","6","服"],
+["べんきょうする","공부하다","✏️","6","勉強する"],
+["ぼく","나 (남자)","🙋‍♂️","6","僕"],
+["ほんとうに","정말로","💯","6","本当に"],
+["やきそば","야키소바","🍝","6","焼きそば"],
+["ゆかた","유카타","👘","6","浴衣"],
+["ラーメン","라멘","🍜","6"],
+["すごい","대단하다","🤩","6","凄い"],
+["もうすぐ","이제 곧","⏰","6"],
+["ダンス","댄스","💃","6"],
+["きもの","기모노","🎎","6","着物"]
+].map(([j,k,e,u,t,g],i)=>({id:i,j,k,e,u,t:t||j,g:g||""}));
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const r=Math.floor(Math.random()*(i+1));[a[i],a[r]]=[a[r],a[i]]}return a};
+let unit="all",pool=[],queue=[],qi=0,right=0,wrongs=[],round=1,firstTotal=0,cur=null,jaVoice=null;
+
+// 음성
+const synth=window.speechSynthesis;
+function pickVoice(){if(!synth)return;const v=synth.getVoices();jaVoice=v.find(x=>/ja[-_]JP/i.test(x.lang)&&/google|kyoko|o-ren|haruka|nanami/i.test(x.name))||v.find(x=>/^ja/i.test(x.lang))||null}
+if(synth){pickVoice();synth.onvoiceschanged=pickVoice}else{$("voiceNote").textContent="이 브라우저는 소리 읽기를 지원하지 않아요. 크롬이나 사파리에서 열어 주세요. (일본어 글자가 대신 보여요)";$("showKana").checked=true}
+function say(w,rate){
+  if(!synth||!w)return;
+  try{synth.cancel();const u=new SpeechSynthesisUtterance(w.t);u.lang="ja-JP";if(jaVoice)u.voice=jaVoice;u.rate=rate||0.85;
+  const s=$("spk");u.onstart=()=>s.classList.add("on");u.onend=u.onerror=()=>s.classList.remove("on");synth.speak(u)}catch(e){}
+}
+
+// 시작 화면
+$("units").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;unit=b.dataset.u;
+  for(const x of $("units").children)x.setAttribute("aria-pressed",x===b)});
+function show(id){for(const s of["start","quiz","result"])$(s).classList.toggle("hide",s!==id);window.scrollTo(0,0)}
+function begin(list,isRetry){
+  queue=shuf(list);qi=0;right=0;wrongs=[];
+  if(!isRetry){round=1;firstTotal=list.length}else round++;
+  show("quiz");ask();
+}
+$("go").onclick=()=>{pool=W.filter(w=>unit==="all"||w.u===unit);begin(pool,false)};
+
+// 문제
+function distractors(w){
+  const near=pool.length>=8?pool:W;
+  const cand=shuf(near.filter(x=>x.id!==w.id&&!(w.g&&x.g===w.g)&&x.e!==w.e&&x.k!==w.k));
+  const out=[];for(const c of cand){if(out.length===3)break;if(!out.some(o=>o.g&&o.g===c.g))out.push(c)}
+  return out;
+}
+function ask(){
+  cur=queue[qi];
+  $("cnt").textContent=`${qi+1} / ${queue.length}`;
+  $("fill").style.width=(qi/queue.length*100)+"%";
+  $("pts").textContent="⭐ "+right;
+  $("fb").textContent="";$("fb").className="fb";$("next").classList.add("hide");
+  $("reveal").innerHTML=$("showKana").checked?`<div class="w jp">${esc(cur.j)}</div>`:`<div class="m">잘 듣고 골라 보세요</div>`;
+  const opts=shuf([cur,...distractors(cur)]);
+  $("choices").innerHTML=opts.map(o=>`<button class="ch" data-id="${o.id}"><span class="e" aria-hidden="true">${o.e}</span><span class="k">${esc(o.k)}</span></button>`).join("");
+  say(cur);
+}
+$("spk").onclick=()=>say(cur);$("again").onclick=()=>say(cur);$("slow").onclick=()=>say(cur,0.55);
+$("choices").addEventListener("click",e=>{
+  const b=e.target.closest(".ch");if(!b||b.disabled)return;
+  const ok=+b.dataset.id===cur.id;
+  for(const x of $("choices").children){x.disabled=true;
+    if(+x.dataset.id===cur.id)x.classList.add("ok");else if(x===b)x.classList.add("no");else x.classList.add("dim")}
+  if(ok){right++;$("fb").textContent=["정답! 잘했어요 🎉","맞았어요! 👏","최고예요! ✨"][Math.floor(Math.random()*3)];$("fb").className="fb ok"}
+  else{wrongs.push(cur);$("fb").textContent="아쉬워요! 정답은 「"+cur.k+"」";$("fb").className="fb no"}
+  $("pts").textContent="⭐ "+right;
+  $("reveal").innerHTML=`<div class="w jp">${esc(cur.j)}</div><div class="m">${cur.e} ${esc(cur.k)}</div>`;
+  $("next").textContent=qi+1<queue.length?"다음 문제 ▶":"결과 보기 🏁";
+  $("next").classList.remove("hide");$("next").focus({preventScroll:true});
+  if(!ok)say(cur);
+});
+$("next").onclick=()=>{qi++;if(qi<queue.length)ask();else finish()};
+
+// 결과
+function finish(){
+  if(synth)synth.cancel();
+  $("fill").style.width="100%";
+  const n=queue.length,p=Math.round(right/n*100);
+  $("rTitle").textContent=round===1?"최종 평가 결과":`다시 풀기 ${round-1}회차 결과`;
+  $("score").textContent=p+"점";
+  $("detail").textContent=`${n}문제 중 ${right}개 맞음 · 틀린 문제 ${n-right}개`;
+  const s=p>=90?3:p>=70?2:p>=40?1:0;
+  $("stars").textContent="★".repeat(s)+"☆".repeat(3-s);
+  $("msg").textContent=wrongs.length===0?(round===1?"만점! 일본어 귀가 활짝 열렸어요 🎉":"틀린 문제를 모두 맞혔어요! 완벽해요 🎉"):p>=70?"아주 잘했어요! 틀린 단어만 한 번 더 들어 볼까요?":"괜찮아요, 틀린 단어를 다시 들으면 금방 외워져요 💪";
+  $("wrong").innerHTML=wrongs.length?`<p class="lbl">틀린 단어</p>`+wrongs.map(w=>`<div class="wi"><span class="e" aria-hidden="true">${w.e}</span><span class="t"><span class="jp">${esc(w.j)}</span><br>${esc(w.k)}</span><button data-id="${w.id}" aria-label="${esc(w.j)} 듣기">🔊</button></div>`).join(""):"";
+  $("retry").classList.toggle("hide",!wrongs.length);
+  show("result");
+}
+$("wrong").addEventListener("click",e=>{const b=e.target.closest("button");if(b)say(W[+b.dataset.id])});
+$("retry").onclick=()=>begin(wrongs,true);
+$("restart").onclick=()=>show("start");
+}
+</script>
+</body>
+</html>
